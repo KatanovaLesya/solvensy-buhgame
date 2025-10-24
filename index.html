@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="uk">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Бухгалтер на посту — міні-гра</title>
+    <style>
+        :root {
+            --ok: #2e7d32;
+            --bad: #c62828;
+            --ink: #0f172a;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --muted: #64748b;
+            --accent: #0ea5e9;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, 'Noto Sans', Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        .wrap {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        .pill b {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stage {
+            position: relative;
+            height: min(70vh, 560px);
+            border-radius: 16px;
+            background: linear-gradient(180deg, #eaf2ff, #f7fbff);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+
+        .line {
+            position: absolute;
+            bottom: 88px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(15, 23, 42, .08);
+        }
+
+        .fall {
+            position: absolute;
+            top: -120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(480px, 88%);
+            max-width: 520px;
+            border-radius: 14px;
+            background: var(--card);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .12);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .fall .emoji {
+            font-size: 24px
+        }
+
+        .fall .txt {
+            flex: 1;
+            font-weight: 700
+        }
+
+        .fall .tag {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 999px;
+            letter-spacing: .02em
+        }
+
+        .tag.ok {
+            background: #e8f5e9;
+            color: var(--ok);
+            border: 1px solid #c8e6c9
+        }
+
+        .tag.no {
+            background: #ffebee;
+            color: var(--bad);
+            border: 1px solid #ffcdd2
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            appearance: none;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .15s transform, .15s opacity
+        }
+
+        .btn.ok {
+            background: var(--ok);
+            color: #fff;
+        }
+
+        .btn.no {
+            background: var(--bad);
+            color: #fff;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .hint {
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: -8px
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        .center {
+            text-align: center
+        }
+
+        .start,
+        .end {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 24px;
+            border-radius: 16px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .link {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 700
+        }
+
+        .kbd {
+            background: #0f172a;
+            color: #fff;
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 12px;
+        }
+
+        @media (max-width:480px) {
+            .btn {
+                padding: 13px 12px;
+                font-size: 15px;
+            }
+
+            .fall {
+                padding: 12px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <div class="pill">⏱️ Час: <b id="time">60</b> c</div>
+            <div class="pill">⭐ Рахунок: <b id="score">0</b></div>
+            <div class="pill">🎯 Серія: <b id="streak">0</b></div>
+        </header>
+
+        <!-- стартовий екран -->
+        <div id="screen-start" class="start">
+            <h2>☕️ “Бухгалтер на посту” — міні-гра</h2>
+            <p class="center muted">Ловіть <b>правильні</b> задачі бухгалтера та відбивайте “чужі” доручення.<br>
+                Натискайте <span class="kbd">J</span> / “Прийняти” або <span class="kbd">K</span> / “Відбити”. </p>
+            <button id="btnStart" class="btn ok" style="max-width:320px">Почати гру</button>
+        </div>
+
+        <!-- ігрова сцена -->
+        <div id="stage" class="stage hidden" aria-live="polite">
+            <div class="line"></div>
+            <div id="fall" class="fall hidden">
+                <div class="emoji" id="emoji">🧾</div>
+                <div class="txt" id="text">Підготувати акт звірки</div>
+                <span id="tag" class="tag ok">РОБОТА</span>
+            </div>
+            <div class="controls">
+                <button id="btnAccept" class="btn ok">✅ Прийняти</button>
+                <button id="btnReject" class="btn no">❌ Відбити</button>
+            </div>
+        </div>
+
+        <!-- підказка -->
+        <div id="hint" class="hint hidden">Клавіші: <span class="kbd">J</span> — Прийняти, <span class="kbd">K</span> —
+            Відбити</div>
+
+        <!-- фінальний екран -->
+        <div id="screen-end" class="end hidden">
+            <h2>Гру завершено 🎉</h2>
+            <p class="center">Ваш результат: <b><span id="finalScore">0</span></b> бал(ів)</p>
+            <p class="center muted" id="finalMsg">Ви мислите як відповідальний бухгалтер!</p>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center">
+                <button id="btnAgain" class="btn ok">Зіграти ще раз</button>
+                <a id="backLink" class="btn no" href="#" role="button"
+                    style="text-decoration:none; display:inline-block">Повернутися до курсу</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /** ---------------------------
+         * НАЛАШТУВАННЯ / КОНТЕНТ
+         * --------------------------- */
+        const DURATION = 60;               // тривалість гри, c
+        const START_SPEED = 1.2;           // початкова швидкість падіння (px/frame)
+        const ACCELERATION = 0.002;        // прискорення падіння
+        const MISS_PENALTY = 1;            // штраф, якщо картка впала без відповіді
+
+        // список карток (можете редагувати/додавати)
+        const CARDS = [
+            { txt: "Підготувати акт звірки з контрагентом", emoji: "📄", good: true },
+            { txt: "Перевірити рахунок перед оплатою", emoji: "🧾", good: true },
+            { txt: "Порахувати податки за місяць", emoji: "🧮", good: true },
+            { txt: "Підготувати зарплатну відомість", emoji: "💰", good: true },
+            { txt: "Зберегти первинні документи у файлі", emoji: "🗂️", good: true },
+
+            { txt: "Зробити каву директору", emoji: "☕️", good: false },
+            { txt: "Замовити торт на ДН директора", emoji: "🎂", good: false },
+            { txt: "Внести зміни заднім числом", emoji: "✍️", good: false },
+            { txt: "Виправити суму “щоб виглядало краще”", emoji: "✏️", good: false },
+            { txt: "Закрити очі на відсутність накладної", emoji: "🙈", good: false },
+        ];
+
+        function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+        /** ---------------------------
+         * СТАН ГРИ
+         * --------------------------- */
+        let timeLeft = DURATION, score = 0, streak = 0;
+        let running = false, raf = null, vy = START_SPEED, y = -120;
+        let queue = [];        // черга карток
+        let active = null;       // поточна картка
+        let answered = false;    // чи відповів на цю картку
+
+        // елементи UI
+        const $time = document.getElementById('time');
+        const $score = document.getElementById('score');
+        const $streak = document.getElementById('streak');
+        const $fall = document.getElementById('fall');
+        const $emoji = document.getElementById('emoji');
+        const $text = document.getElementById('text');
+        const $tag = document.getElementById('tag');
+
+        const $screenStart = document.getElementById('screen-start');
+        const $stage = document.getElementById('stage');
+        const $hint = document.getElementById('hint');
+        const $screenEnd = document.getElementById('screen-end');
+        const $finalScore = document.getElementById('finalScore');
+        const $finalMsg = document.getElementById('finalMsg');
+        const $backLink = document.getElementById('backLink');
+
+        // кнопки
+        document.getElementById('btnStart').addEventListener('click', startGame);
+        document.getElementById('btnAgain').addEventListener('click', startGame);
+        document.getElementById('btnAccept').addEventListener('click', () => answer(true));
+        document.getElementById('btnReject').addEventListener('click', () => answer(false));
+
+        // гарячі клавіші: J/K (під великі пальці) або ↑/↓
+        window.addEventListener('keydown', (e) => {
+            if (!running) return;
+            if (e.key.toLowerCase() === 'j' || e.key === 'ArrowUp') answer(true);
+            if (e.key.toLowerCase() === 'k' || e.key === 'ArrowDown') answer(false);
+        });
+
+        function startGame() {
+            // екрани
+            $screenStart.classList.add('hidden');
+            $screenEnd.classList.add('hidden');
+            $stage.classList.remove('hidden');
+            $hint.classList.remove('hidden');
+
+            // стан
+            timeLeft = DURATION; score = 0; streak = 0; vy = START_SPEED; y = -120;
+            $time.textContent = timeLeft; $score.textContent = score; $streak.textContent = streak;
+            queue = shuffle([...CARDS, ...CARDS]); // невелика черга
+            nextCard();
+            running = true; answered = false;
+            tickTimer();
+            loop();
+            // кнопка "назад до курсу" якщо є ?return=
+            const params = new URLSearchParams(location.search);
+            const ret = params.get('return');
+            $backLink.href = ret ? ret : '#';
+        }
+
+        function endGame() {
+            running = false;
+            cancelAnimationFrame(raf);
+            $stage.classList.add('hidden');
+            $hint.classList.add('hidden');
+            $screenEnd.classList.remove('hidden');
+            $finalScore.textContent = score.toString();
+            $finalMsg.textContent = score >= 8 ? "Ви мислите як відповідальний бухгалтер!" :
+                score >= 5 ? "Гарний старт — увага до етики й документів." :
+                    "Схоже, вам частіше траплялася кава для директора ☕️ 🙂";
+        }
+
+        function tickTimer() {
+            if (!running) return;
+            if (timeLeft <= 0) { endGame(); return; }
+            setTimeout(() => {
+                if (!running) return;
+                timeLeft--; $time.textContent = timeLeft;
+                tickTimer();
+            }, 1000);
+        }
+
+        function nextCard() {
+            if (queue.length === 0) queue = shuffle([...CARDS, ...CARDS]);
+            active = queue.pop();
+            y = -120;
+            vy = START_SPEED + (DURATION - timeLeft) * 0.01; // злегка пришвидшуємо з часом
+            answered = false;
+
+            // рендер
+            $emoji.textContent = active.emoji;
+            $text.textContent = active.txt;
+            $tag.textContent = active.good ? "РОБОТА" : "НЕ МОЄ";
+            $tag.className = "tag " + (active.good ? "ok" : "no");
+            $fall.style.top = y + "px";
+            $fall.classList.remove('hidden');
+        }
+
+        function loop() {
+            if (!running) return;
+            y += vy;
+            vy += ACCELERATION;
+            $fall.style.top = y + "px";
+
+            // якщо впала і немає відповіді — штраф і нова
+            const bottom = document.getElementById('stage').clientHeight - 110; // над кнопками
+            if (y >= bottom) {
+                if (!answered) {
+                    score = Math.max(0, score - MISS_PENALTY);
+                    streak = 0;
+                    flash("#ffe4e6"); // рожевий
+                    updateHUD();
+                }
+                nextCard();
+            }
+            raf = requestAnimationFrame(loop);
+        }
+
+        function answer(accept) {
+            if (!running || answered) return;
+            answered = true;
+            const ok = (accept && active.good) || (!accept && !active.good);
+            if (ok) { score++; streak++; flash("#e6ffed"); } // зелений
+            else { score = Math.max(0, score - 1); streak = 0; flash("#fff4e5"); } // жовтий
+            updateHUD();
+            // швиденько показали фідбек і одразу наступна
+            setTimeout(nextCard, 140);
+        }
+
+        function updateHUD() {
+            $score.textContent = score;
+            $streak.textContent = streak;
+        }
+        function flash(color) {
+            const el = document.getElementById('stage');
+            const prev = el.style.background;
+            el.style.background = color;
+            setTimeout(() => { el.style.background = ""; }, 110);
+        }
+
+        // якщо відкрили з параметром ?autostart=1 — одразу старт
+        (function () {
+            const p = new URLSearchParams(location.search);
+            if (p.get('autostart') === '1') {
+                document.getElementById('screen-start').classList.add('hidden');
+                startGame();
+            }
+        })();
+    </script>
+</body>
+
+</html>
